@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Smart Recipe Dashboard</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+background:url("images/dashboard-bg.png") no-repeat center center fixed;
+background-size:cover;
+font-family:'Segoe UI', sans-serif;
+position:relative;
+z-index:0;
+margin:0;
+}
+body::before{
+content:"";
+position:fixed;
+top:0; left:0;
+width:100%; height:100%;
+background:rgba(0,0,0,0.55);
+z-index:-1;
+}
+.sidebar{
+height:100vh;
+background:rgba(30,60,114,0.95);
+color:white;
+padding:20px;
+backdrop-filter:blur(10px);
+}
+.sectionCard{
+border-radius:15px;
+background:rgba(255,255,255,0.95);
+display:none;
+}
+#dashboardSection{
+display:block;
+background:rgba(255,255,255,0.08);
+padding:20px;
+border-radius:20px;
+}
+.recipe-card{
+border-radius:15px;
+box-shadow:0 5px 20px rgba(0,0,0,0.2);
+background:white;
+}
+.history-item{
+background:white;
+padding:10px;
+margin-bottom:10px;
+border-radius:8px;
+box-shadow:0 3px 10px rgba(0,0,0,0.15);
+}
+.health-badge{
+padding:4px 10px;
+border-radius:20px;
+font-size:12px;
+}
+.substitution-box{
+background:#eef6ff;
+padding:10px;
+margin-top:10px;
+border-radius:8px;
+font-size:13px;
+border-left:4px solid #0d6efd;
+}
+</style>
+</head>
+
+<body>
+<div class="container-fluid">
+<div class="row">
+
+<div class="col-md-2 sidebar">
+<h4>Smart Recipe</h4>
+<button class="btn btn-outline-light w-100 mb-2" onclick="showDashboard()">Dashboard</button>
+<button class="btn btn-outline-light w-100 mb-2" onclick="openProfile()">Profile</button>
+<button class="btn btn-outline-light w-100 mb-2" onclick="openRecommendations()">Recommendations</button>
+<button class="btn btn-outline-light w-100 mb-2" onclick="openFeedback()">Feedback</button>
+<hr>
+<button class="btn btn-light w-100" onclick="logout()">Logout</button>
+</div>
+
+<div class="col-md-10 p-4">
+<h4 id="welcomeText" class="text-white"></h4>
+
+<!-- PROFILE -->
+<div id="profileSection" class="sectionCard card p-4 mb-4">
+<h5 class="text-primary">Profile Details</h5>
+<div id="profileData"></div>
+
+<!-- EDIT FORM (ADDED ONLY) -->
+<div id="profileEditForm" style="display:none;" class="mt-3">
+
+<label>Age</label>
+<input class="form-control mb-2" id="edit_age">
+
+<label>Weight (kg)</label>
+<input class="form-control mb-2" id="edit_weight">
+
+<label>Height (cm)</label>
+<input class="form-control mb-2" id="edit_height">
+
+<label>Gender</label>
+<input class="form-control mb-2" id="edit_gender">
+
+<label>Blood Pressure</label>
+<input class="form-control mb-2" id="edit_bp">
+
+<label>Blood Sugar</label>
+<input class="form-control mb-2" id="edit_sugar">
+
+<label>Cholesterol</label>
+<input class="form-control mb-2" id="edit_cholesterol">
+
+<label>Health Goal</label>
+<input class="form-control mb-2" id="edit_goal">
+
+<label>Allergies</label>
+<input class="form-control mb-2" id="edit_allergies">
+
+<button class="btn btn-success mt-2" onclick="saveProfile()">Save Changes</button>
+
+</div>
+
+<button class="btn btn-warning mt-3" onclick="editProfile()">Update Details</button>
+</div>
+
+<!-- HISTORY -->
+<div id="recommendSection" class="sectionCard card p-4 mb-4">
+<div class="d-flex justify-content-between">
+<h5 class="text-success">Viewed Recipes</h5>
+<button class="btn btn-sm btn-danger" onclick="clearHistory()">Clear History</button>
+</div>
+<div id="historyList"></div>
+</div>
+
+<!-- FEEDBACK -->
+<div id="feedbackSection" class="sectionCard card p-4 mb-4">
+<div class="d-flex justify-content-between">
+<h5 class="text-danger">Your Feedback History</h5>
+<button class="btn btn-sm btn-danger" onclick="clearFeedback()">Clear Feedback</button>
+</div>
+<div id="feedbackList"></div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardSection">
+<input id="ingredients" class="form-control mb-2" placeholder="rice,onion,tomato">
+<input id="time" class="form-control mb-2" type="number" placeholder="Max time (minutes)">
+<select id="foodType" class="form-control mb-2">
+<option value="all">All</option>
+<option value="vegetarian">Vegetarian</option>
+<option value="non vegetarian">Non Vegetarian</option>
+</select>
+<button class="btn btn-primary mb-3" onclick="getRecipes()">Get Recipes</button>
+<div class="row" id="output"></div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+
+window.onload=function(){
+let user=localStorage.getItem("user");
+if(!user){ window.location.href="login.html"; return; }
+document.getElementById("welcomeText").innerText="Welcome "+user;
+}
+
+function hideAll(){
+profileSection.style.display="none";
+recommendSection.style.display="none";
+feedbackSection.style.display="none";
+dashboardSection.style.display="none";
+}
+function showDashboard(){ hideAll(); dashboardSection.style.display="block"; }
+
+/* PROFILE */
+function openProfile(){
+hideAll();
+let h=JSON.parse(localStorage.getItem("health"));
+if(!h){ alert("No profile data found"); return; }
+profileSection.style.display="block";
+profileData.innerHTML=`
+<b>Age:</b> ${h.age}<br>
+<b>Weight:</b> ${h.weight} kg<br>
+<b>Height:</b> ${h.height} cm<br>
+<b>BMI:</b> ${h.bmi||"N/A"}<br>
+<b>Gender:</b> ${h.gender}<br>
+<b>BP:</b> ${h.bp}<br>
+<b>Sugar:</b> ${h.sugar}<br>
+<b>Cholesterol:</b> ${h.cholesterol}<br>
+<b>Goal:</b> ${h.goal}<br>
+<b>Allergies:</b> ${h.allergies||"None"}
+`;
+}
+
+function editProfile(){
+profileEditForm.style.display="block";
+let h=JSON.parse(localStorage.getItem("health"))||{};
+edit_age.value=h.age||"";
+edit_weight.value=h.weight||"";
+edit_height.value=h.height||"";
+edit_gender.value=h.gender||"";
+edit_bp.value=h.bp||"";
+edit_sugar.value=h.sugar||"";
+edit_cholesterol.value=h.cholesterol||"";
+edit_goal.value=h.goal||"";
+edit_allergies.value=h.allergies||"";
+}
+
+function saveProfile(){
+let h=JSON.parse(localStorage.getItem("health"))||{};
+h.age=edit_age.value;
+h.weight=edit_weight.value;
+h.height=edit_height.value;
+h.gender=edit_gender.value;
+h.bp=edit_bp.value;
+h.sugar=edit_sugar.value;
+h.cholesterol=edit_cholesterol.value;
+h.goal=edit_goal.value;
+h.allergies=edit_allergies.value;
+localStorage.setItem("health",JSON.stringify(h));
+alert("Profile updated!");
+profileEditForm.style.display="none";
+openProfile();
+}
+
+/* HISTORY */
+function openRecommendations(){
+hideAll();
+recommendSection.style.display="block";
+let user=localStorage.getItem("user");
+let key="viewedRecipes_"+user;
+let history=JSON.parse(localStorage.getItem(key))||[];
+let html="";
+if(history.length===0){
+html="<p>No viewed recipes yet.</p>";
+}else{
+history.forEach(r=>{
+html+=`
+<div class="history-item">
+<b>${r.dish}</b><br>
+Calories: ${r.calories}<br>
+Protein: ${r.protein}<br>
+Carbs: ${r.carbs}<br>
+Fat: ${r.fat}<br>
+Match: ${r.match}%<br>
+${r.explanation ? "<i>Why Recommended: "+r.explanation+"</i>" : ""}
+</div>`;
+});
+}
+historyList.innerHTML=html;
+}
+
+function clearHistory(){
+let user=localStorage.getItem("user");
+localStorage.removeItem("viewedRecipes_"+user);
+openRecommendations();
+}
+
+/* FEEDBACK */
+function openFeedback(){
+hideAll();
+feedbackSection.style.display="block";
+let user=localStorage.getItem("user");
+let key="feedbackHistory_"+user;
+let fb=JSON.parse(localStorage.getItem(key))||[];
+let html="";
+if(fb.length===0){
+html="<p>No feedback yet.</p>";
+}else{
+fb.forEach(f=>{
+html+=`<div class="history-item"><b>${f.dish}</b> - ${f.type}</div>`;
+});
+}
+feedbackList.innerHTML=html;
+}
+
+function clearFeedback(){
+let user=localStorage.getItem("user");
+localStorage.removeItem("feedbackHistory_"+user);
+openFeedback();
+}
+
+/* GET RECIPES */
+async function getRecipes(){
+let h=JSON.parse(localStorage.getItem("health"));
+if(!h){ alert("Health details not found."); return; }
+
+let ingredientInput=ingredients.value.trim();
+let timeInput=parseInt(time.value);
+if(!ingredientInput){ alert("Enter ingredients"); return; }
+if(!timeInput||timeInput<=0){ alert("Enter valid max time"); return; }
+
+let res=await fetch("http://127.0.0.1:8000/recommend",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+ingredients: ingredientInput.split(",").map(i=>i.trim()),
+goal:h.goal,
+bp:h.bp,
+sugar:h.sugar,
+cholesterol:h.cholesterol,
+allergies:h.allergies||"",
+bmi:h.bmi||0,
+max_time:timeInput,
+food_type:foodType.value,
+top_k:5
+})
+});
+
+let data=await res.json();
+let out="";
+
+data.recommendations.forEach(r=>{
+
+let substitutionHTML="";
+if(r.substitutions && Object.keys(r.substitutions).length>0){
+substitutionHTML="<div class='substitution-box'><b>Alternative Ingredients:</b><br>";
+for(const key in r.substitutions){
+substitutionHTML+=key+" → "+r.substitutions[key].join(", ")+"<br>";
+}
+substitutionHTML+="</div>";
+}
+
+out+=`
+<div class="col-md-4">
+<div class="card recipe-card p-3 mb-3">
+<b>${r.dish}</b>
+<div class="progress my-2">
+<div class="progress-bar bg-success" style="width:${r.match_percent}%">
+${r.match_percent}%
+</div>
+</div>
+Calories: ${r.calories}<br>
+Protein: ${r.protein}<br>
+Carbs: ${r.carbs}<br>
+Fat: ${r.fat}<br>
+Time: ${r.prep_time}<br>
+${substitutionHTML}
+
+<button class="btn btn-info btn-sm mt-2"
+onclick="showProcedure('${r.dish}',\`${r.procedure}\`,${r.calories},${r.protein},${r.carbs},${r.fat},${r.match_percent},\`${r.explanation||''}\`)">
+Procedure</button>
+
+<button class="btn btn-success btn-sm mt-2"
+onclick="sendFeedback('${r.dish}','like')">👍</button>
+
+<button class="btn btn-danger btn-sm mt-2"
+onclick="sendFeedback('${r.dish}','dislike')">👎</button>
+
+</div>
+</div>`;
+});
+
+output.innerHTML=out;
+}
+
+/* ORIGINAL */
+function showProcedure(name,text,cal,pro,carb,fat,match,explanation){
+let user=localStorage.getItem("user");
+let key="viewedRecipes_"+user;
+let history=JSON.parse(localStorage.getItem(key))||[];
+
+if(!history.some(r=>r.dish===name)){
+history.push({dish:name,calories:cal,protein:pro,carbs:carb,fat:fat,match:match,explanation:explanation});
+localStorage.setItem(key,JSON.stringify(history));
+}
+
+alert("Recipe: "+name+"\n\n"+text+"\n\nWhy Recommended:\n"+(explanation||"Personalized for your health profile"));
+}
+
+async function sendFeedback(dish,type){
+await fetch("http://127.0.0.1:8000/feedback",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({dish:dish,type:type})
+});
+let user=localStorage.getItem("user");
+let key="feedbackHistory_"+user;
+let fb=JSON.parse(localStorage.getItem(key))||[];
+fb.push({dish:dish,type:type});
+localStorage.setItem(key,JSON.stringify(fb));
+alert(type==="like"?"👍 Liked!":"👎 Noted!");
+}
+
+function logout(){
+localStorage.clear();
+window.location.href="login.html";
+}
+
+</script>
+</body>
+</html>

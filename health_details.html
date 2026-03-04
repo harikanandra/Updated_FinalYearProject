@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Health Details</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+background:url("images/health-bg.png") no-repeat center center fixed;
+background-size:cover;
+}
+.health-card{
+margin-top:60px;
+border-radius:20px;
+background:rgba(255,255,255,0.92);
+box-shadow:0 0 25px rgba(0,0,0,0.4);
+}
+.bmi-box{
+background:#f8f9fa;
+padding:15px;
+border-radius:10px;
+margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<div class="row justify-content-center">
+<div class="col-md-8">
+<div class="card p-4 health-card">
+
+<h4 class="text-center text-primary mb-3">Enter Health Details</h4>
+
+<div class="row">
+
+<div class="col-md-6 mb-2">
+<label>Age *</label>
+<input type="number" id="age" class="form-control" min="1" max="150">
+</div>
+
+<div class="col-md-6 mb-2">
+<label>Weight (kg) *</label>
+<input type="number" id="weight" class="form-control" min="1" max="300" oninput="calculateBMI()">
+</div>
+
+<div class="col-md-6 mb-2">
+<label>Height (cm) *</label>
+<input type="number" id="height" class="form-control" min="1" max="300" oninput="calculateBMI()">
+</div>
+
+<div class="col-md-6 mb-2">
+<label>Gender *</label>
+<select id="gender" class="form-control">
+<option value="">Select</option>
+<option>Male</option>
+<option>Female</option>
+<option>Other</option>
+</select>
+</div>
+
+<div class="col-md-6 mb-2">
+<label>Blood Pressure *</label>
+<select id="bp" class="form-control">
+<option value="">Select</option>
+<option value="low">Low</option>
+<option value="normal">Normal</option>
+<option value="high">High</option>
+</select>
+</div>
+
+<div class="col-md-6 mb-2">
+<label>Blood Sugar *</label>
+<select id="sugar" class="form-control">
+<option value="">Select</option>
+<option value="low">Low</option>
+<option value="normal">Normal</option>
+<option value="high">High</option>
+</select>
+</div>
+
+<div class="col-md-6 mb-2">
+<label>Cholesterol *</label>
+<select id="cholesterol" class="form-control">
+<option value="">Select</option>
+<option value="low">Low</option>
+<option value="normal">Normal</option>
+<option value="high">High</option>
+</select>
+</div>
+
+<div class="col-md-6 mb-2">
+<label>Allergies (Optional)</label>
+<input type="text" id="allergies" class="form-control">
+</div>
+
+<div class="col-md-12 mb-3">
+<label>Health Goal *</label>
+<select id="goal" class="form-control">
+<option value="">Select</option>
+<option value="weight_loss">Weight Loss</option>
+<option value="muscle_gain">Muscle Gain</option>
+<option value="normal">Normal Health</option>
+</select>
+</div>
+
+</div>
+
+<!-- NEW BMI DISPLAY SECTION -->
+<div id="bmiSection" class="bmi-box" style="display:none;">
+<h6 class="text-success">Health Analysis</h6>
+<p><b>BMI:</b> <span id="bmiValue"></span></p>
+<p><b>Category:</b> <span id="bmiCategory"></span></p>
+<p><b>Estimated Daily Calories:</b> <span id="calorieEstimate"></span> kcal</p>
+</div>
+
+<button class="btn btn-primary w-100" onclick="saveHealthDetails()">Save & Continue</button>
+
+</div>
+</div>
+</div>
+</div>
+
+<script>
+
+function calculateBMI(){
+
+let weightVal=parseFloat(weight.value);
+let heightVal=parseFloat(height.value);
+
+if(!weightVal || !heightVal) return;
+
+let heightM = heightVal / 100;
+let bmi = weightVal / (heightM * heightM);
+bmi = bmi.toFixed(2);
+
+let category="";
+if(bmi < 18.5) category="Underweight";
+else if(bmi < 24.9) category="Normal";
+else if(bmi < 29.9) category="Overweight";
+else category="Obese";
+
+let bmr = 0;
+if(gender.value === "Male"){
+bmr = 10*weightVal + 6.25*heightVal - 5*age.value + 5;
+}
+else{
+bmr = 10*weightVal + 6.25*heightVal - 5*age.value - 161;
+}
+
+document.getElementById("bmiSection").style.display="block";
+bmiValue.innerText = bmi;
+bmiCategory.innerText = category;
+calorieEstimate.innerText = Math.round(bmr);
+}
+
+function saveHealthDetails(){
+
+let ageVal=parseInt(age.value);
+let weightVal=parseInt(weight.value);
+let heightVal=parseInt(height.value);
+
+if(ageVal<1||ageVal>150){alert("Age must be 1-150");return;}
+if(weightVal<1||weightVal>300){alert("Weight must be 1-300kg");return;}
+if(heightVal<1||heightVal>300){alert("Height must be 1-300cm");return;}
+
+if(!gender.value||!bp.value||!sugar.value||!cholesterol.value||!goal.value){
+alert("Fill all required fields");return;
+}
+
+let heightM = heightVal / 100;
+let bmi = (weightVal / (heightM * heightM)).toFixed(2);
+
+let details={
+age:ageVal,
+weight:weightVal,
+height:heightVal,
+gender:gender.value,
+bp:bp.value,
+sugar:sugar.value,
+cholesterol:cholesterol.value,
+goal:goal.value,
+allergies:allergies.value||"",
+bmi:bmi
+};
+
+localStorage.setItem("health",JSON.stringify(details));
+window.location.href="dashboard.html";
+}
+</script>
+
+</body>
+</html>
